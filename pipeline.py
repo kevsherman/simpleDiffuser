@@ -1,0 +1,59 @@
+from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline, AutoencoderKL
+from diffusers.utils import load_image
+from PIL import Image
+import torch
+import numpy as np
+import cv2
+
+import logging
+
+logging.basicConfig(filename='app.log', level=logging.INFO, format='%(asctime)s %(levelname)s:%(message)s')
+
+pipe = None
+
+def init():
+    global pipe
+    try:
+        controlnet = ControlNetModel.from_pretrained(
+            "diffusers/controlnet-canny-sdxl-1.0",
+            torch_dtype=torch.float16
+        )
+        vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
+        pipe = StableDiffusionXLControlNetPipeline.from_pretrained(
+            "stabilityai/stable-diffusion-xl-base-1.0",
+            controlnet=controlnet,
+            vae=vae,
+            torch_dtype=torch.float16,
+        )
+        pipe.enable_model_cpu_offload()
+    except Exception as e:
+        print(f"Failed to initialize the pipeline: {e}")
+        raise e
+
+def run_pipeline(image, positive_prompt, negative_prompt, options):
+    print("Running pipeline with positive prompt")
+
+    prompt = positive_prompt or "aerial view, a futuristic research complex in a bright foggy jungle, hard lighting"
+    negative_prompt = negative_prompt or 'low quality, bad quality, sketches'
+
+    image = image or load_image("https://huggingface.co/datasets/hf-internal-testing/diffusers-images/resolve/main/sd_controlnet/hf-logo.png")
+
+    controlnet_conditioning_scale = 0.5  # recommended for good generalization
+
+    image = np.array(image)
+    image = cv2.Canny(image, 100, 200)
+    image = image[:, :, None]
+    image = np.concatenate([image, image, image], axis=2)
+    image = Image.fromarray(image)
+
+    print("Image processed with Canny edge detection and prepared for pipeline.")
+
+    images = pipe(
+        prompt, negative_prompt=negative_prompt, image=image, controlnet_conditioning_scale=controlnet_conditioning_scale,
+        ).images
+    
+    print("Pipeline run completed. Generated images")
+
+    # images[0].save(f"hug_lab.png")
+
+    return [images]
