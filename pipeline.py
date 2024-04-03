@@ -1,4 +1,4 @@
-from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline, AutoencoderKL
+from diffusers import ControlNetModel, StableDiffusionXLControlNetPipeline, AutoencoderKL, UniPCMultistepScheduler
 from diffusers.utils import load_image
 from PIL import Image
 import torch
@@ -14,18 +14,28 @@ pipe = None
 def init():
     global pipe
     try:
+        print("Initializing depth ControlNet...")
+
         controlnet = ControlNetModel.from_pretrained(
             "diffusers/controlnet-canny-sdxl-1.0",
             torch_dtype=torch.float16
-        )
-        vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
+        ).to("cuda")
+
+        print("Initializing autoencoder...")
+
+        vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16).to("cuda")
+
+        print("Initializing SDXL pipeline...")
+
         pipe = StableDiffusionXLControlNetPipeline.from_pretrained(
             "stabilityai/stable-diffusion-xl-base-1.0",
             controlnet=controlnet,
             vae=vae,
             torch_dtype=torch.float16,
-        )
+        ).to("cuda")
+
         pipe.enable_model_cpu_offload()
+
     except Exception as e:
         print(f"Failed to initialize the pipeline: {e}")
         raise e
