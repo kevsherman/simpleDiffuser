@@ -14,12 +14,13 @@ def init():
 
         controlnet = ControlNetModel.from_pretrained(
             "diffusers/controlnet-canny-sdxl-1.0",
-            torch_dtype=torch.float16
+            torch_dtype=torch.bfloat16,
+            use_safetensors=True
         ).to("cuda")
 
         print("Initializing autoencoder...")
 
-        vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16).to("cuda")
+        vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.bfloat16).to("cuda")
 
         print("Initializing SDXL pipeline...")
 
@@ -27,7 +28,8 @@ def init():
             "stabilityai/stable-diffusion-xl-base-1.0",
             controlnet=controlnet,
             vae=vae,
-            torch_dtype=torch.float16,
+            torch_dtype=torch.bfloat16,
+            use_safetensors=True
         ).to("cuda")
 
         pipe.enable_model_cpu_offload()
