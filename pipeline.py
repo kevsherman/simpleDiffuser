@@ -5,10 +5,6 @@ import torch
 import numpy as np
 import cv2
 
-import logging
-
-logging.basicConfig(filename='app.log', level=logging.INFO, format='%(asctime)s %(levelname)s:%(message)s')
-
 pipe = None
 
 def init():
@@ -44,29 +40,37 @@ def init():
         raise e
 
 def run_pipeline(image, positive_prompt, negative_prompt, options):
-    print("Running pipeline with positive prompt")
+    try: 
+        print("Running pipeline with positive prompt")
 
-    prompt = positive_prompt or "aerial view, a futuristic research complex in a bright foggy jungle, hard lighting"
-    negative_prompt = negative_prompt or 'low quality, bad quality, sketches'
+        print("Here are the options")
+        print(options)
 
-    image = image or load_image("https://huggingface.co/datasets/hf-internal-testing/diffusers-images/resolve/main/sd_controlnet/hf-logo.png")
+        prompt = positive_prompt or "aerial view, a futuristic research complex in a bright foggy jungle, hard lighting"
+        negative_prompt = negative_prompt or 'low quality, bad quality, sketches'
 
-    controlnet_conditioning_scale = 0.5  # recommended for good generalization
+        image = image or load_image("https://huggingface.co/datasets/hf-internal-testing/diffusers-images/resolve/main/sd_controlnet/hf-logo.png")
 
-    image = np.array(image)
-    image = cv2.Canny(image, 100, 200)
-    image = image[:, :, None]
-    image = np.concatenate([image, image, image], axis=2)
-    image = Image.fromarray(image)
+        controlnet_conditioning_scale = 0.5  # recommended for good generalization
 
-    print("Image processed with Canny edge detection and prepared for pipeline.")
+        image = np.array(image)
+        image = cv2.Canny(image, 100, 200)
+        image = image[:, :, None]
+        image = np.concatenate([image, image, image], axis=2)
+        image = Image.fromarray(image)
 
-    images = pipe(
-        prompt, negative_prompt=negative_prompt, image=image, controlnet_conditioning_scale=controlnet_conditioning_scale,
-        ).images
+        print("Image processed with Canny edge detection and prepared for pipeline.")
+
+        images = pipe(
+            prompt, negative_prompt=negative_prompt, image=image, controlnet_conditioning_scale=controlnet_conditioning_scale,
+            ).images
+        
+        print("Pipeline run completed. Generated images")
+
+        # images[0].save(f"hug_lab.png")
+
+        return images
     
-    print("Pipeline run completed. Generated images")
-
-    # images[0].save(f"hug_lab.png")
-
-    return [images]
+    except Exception as e:
+        print(f"Failed to run pipline: {e}")
+        raise e
