@@ -36,6 +36,9 @@ def init():
 
         pipe.enable_model_cpu_offload()
 
+        # speed up diffusion process with faster scheduler and memory optimization
+        pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config)
+
     except Exception as e:
         print(f"Failed to initialize the pipeline: {e}")
         raise e
